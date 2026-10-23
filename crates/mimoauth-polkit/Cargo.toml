@@ -1,0 +1,16 @@
+[package]
+name = "mimoauth-polkit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mimoauth-polkit"
+path = "src/main.rs"
+
+[dependencies]
+mimoauth-common = { workspace = true }
+zbus = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

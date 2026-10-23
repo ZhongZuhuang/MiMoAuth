@@ -19,6 +19,7 @@ mkdir -p "$STAGING/DEBIAN" \
          "$STAGING/usr/bin" \
          "$STAGING/usr/lib/systemd/user" \
          "$STAGING/etc/pam.d" \
+         "$STAGING/etc/mimoauth" \
          "$STAGING/usr/share/mimoauth/skills/mimoauth" \
          "$STAGING/usr/share/doc/mimoauth" \
          "$STAGING/usr/share/licenses/mimoauth"
@@ -45,6 +46,9 @@ install -m 0755 "$ROOT/target/release/mimoauth-gui" "$STAGING/usr/bin/mimoauth-g
 install -m 0755 "$ROOT/target/release/mimoauth-tui" "$STAGING/usr/bin/mimoauth-tui"
 install -m 0644 "$ROOT/data/systemd/mimoauthd.service" "$STAGING/usr/lib/systemd/user/mimoauthd.service"
 install -m 0644 "$ROOT/data/pam.d/mimoauth" "$STAGING/etc/pam.d/mimoauth"
+install -m 0644 "$ROOT/data/mimoauth/rules.toml" "$STAGING/etc/mimoauth/rules.toml"
+install -m 0644 "$ROOT/data/mimoauth/config.toml" "$STAGING/etc/mimoauth/config.toml"
+printf '/etc/mimoauth/rules.toml\n/etc/mimoauth/config.toml\n/etc/pam.d/mimoauth\n' > "$STAGING/DEBIAN/conffiles"
 install -m 0644 "$ROOT/data/pam.d/sudo-mimoauth" "$STAGING/usr/share/doc/mimoauth/sudo-mimoauth.howto"
 install -m 0644 "$ROOT/skills/mimoauth/SKILL.md" "$STAGING/usr/share/mimoauth/skills/mimoauth/SKILL.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGING/usr/share/licenses/mimoauth/LICENSE"

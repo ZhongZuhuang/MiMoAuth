@@ -49,6 +49,21 @@ install_pam_pieces() {
     if [[ -f /etc/pam.d/sudo ]]; then
         install_sudo_pam
     fi
+
+    # System-wide config (never overwrites local edits)
+    mkdir -p /etc/mimoauth
+    if [[ ! -f /etc/mimoauth/rules.toml ]]; then
+        install -m 0644 "$ROOT/data/mimoauth/rules.toml" /etc/mimoauth/rules.toml
+        log "installed /etc/mimoauth/rules.toml"
+    else
+        log "/etc/mimoauth/rules.toml already present — kept"
+    fi
+    if [[ ! -f /etc/mimoauth/config.toml ]]; then
+        install -m 0644 "$ROOT/data/mimoauth/config.toml" /etc/mimoauth/config.toml
+        log "installed /etc/mimoauth/config.toml"
+    else
+        log "/etc/mimoauth/config.toml already present — kept"
+    fi
 }
 
 # --- root mode: system PAM files only ---------------------------------------

@@ -71,7 +71,7 @@ $HOME/.local/bin/mimoauthctl revoke org.example.action --json
 $HOME/.local/bin/mimoauthctl rules --json
 ```
 
-首行 `pattern:"*"` 为默认效果；规则文件：`~/.config/mimoauth/rules.toml`（后条覆盖前条）。
+首行 `pattern:"*"` 为默认效果；规则文件：`/etc/mimoauth/rules.toml`（无则回退 `~/.config/mimoauth/rules.toml`；后条覆盖前条）。
 
 ## 弹窗行为（供向用户解释）
 

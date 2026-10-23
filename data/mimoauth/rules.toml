@@ -1,0 +1,13 @@
+# MiMoAuth system rules — /etc/mimoauth/rules.toml
+# Later rules override earlier ones (general patterns first).
+# effect: allow | auth_admin | auth_admin_keep | deny
+default = "auth_admin"
+
+[[rule]]
+action = "org.mimoauth.session.*"
+effect = "allow"
+
+# Example: package installs prompt once, then stay cached for keep_timeout.
+# [[rule]]
+# action = "org.example.packagekit.*"
+# effect = "auth_admin_keep"

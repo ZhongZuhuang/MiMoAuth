@@ -1,0 +1,6 @@
+# MiMoAuth system config — /etc/mimoauth/config.toml
+pam_service = "mimoauth"
+keep_timeout_secs = 300
+prompt_timeout_secs = 60
+fingerprint_timeout_secs = 10
+verbose = false

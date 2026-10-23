@@ -1032,6 +1032,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mimoauth-polkit"
+version = "0.1.0"
+dependencies = [
+ "mimoauth-common",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "zbus",
+]
+
+[[package]]
 name = "mimoauth-tui"
 version = "0.1.0"
 dependencies = [

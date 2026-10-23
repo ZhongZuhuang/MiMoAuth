@@ -33,6 +33,11 @@
 三类来源（MiMo / AI Agent / 用户终端）使用不同图标与文案；有指纹设备时默认进入指纹模式，`fingerprint_timeout_secs`（默认 10s）未识别后回落密码输入框。
 弹窗由**常驻认证代理**提供（`RegisterAgent` → `Show` 热路径），实测热弹窗延迟约 **12ms**（冷启动约 230ms）。
 
+## 与 polkit 的关系
+
+MiMoAuth 的核心模型与 polkit 同级（`auth_admin` / `auth_admin_keep` / 规则分级 / 缓存与撤销），**在 AI 桌面提权场景中可直接取代 polkit**。
+对依赖 polkit 的既有应用（`pkexec` 等），仓库提供可选兼容 shim `mimoauth-polkit`（实现 `org.freedesktop.PolicyKit1.Authority.CheckAuthorization`，委托给 MiMoAuth），**仅在没有 polkitd 的系统上启用**。详见 [docs/polkit-comparison.md](docs/polkit-comparison.md)。
+
 ## 架构
 
 ```mermaid
@@ -109,7 +114,7 @@ sudo rm /opt/something
 # → 按指纹即免密执行；取消则回落传统密码
 ```
 
-### 策略规则 `~/.config/mimoauth/rules.toml`
+### 策略规则 `/etc/mimoauth/rules.toml`（主配置；无 root 时回退 `~/.config/mimoauth/rules.toml`）
 
 ```toml
 default = "auth_admin"          # 未匹配时的默认效果
@@ -124,7 +129,7 @@ effect = "auth_admin_keep"      # 认证一次，缓存 300 秒
 users = ["michael"]             # 可选：限定用户
 ```
 
-规则**后条覆盖前条**：先写宽泛模式，再写具体覆盖。
+配置文件统一放在 **`/etc/mimoauth/`**（`rules.toml` + `config.toml`，系统级、安装器不会覆盖已有修改）；用户目录下的同名文件仅在 /etc 缺失时作为回退。\n\n规则**后条覆盖前条**：先写宽泛模式，再写具体覆盖。
 
 ### Agent 集成
 

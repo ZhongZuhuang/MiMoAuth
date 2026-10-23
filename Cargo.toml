@@ -6,6 +6,7 @@ members = [
     "crates/mimoauthctl",
     "crates/mimoauth-gui",
     "crates/mimoauth-tui",
+    "crates/mimoauth-polkit",
 ]
 
 [workspace.package]

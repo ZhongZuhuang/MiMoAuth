@@ -34,6 +34,7 @@ struct Strings {
     fp_retry: String,
     fp_failed: String,
     fp_busy: String,
+    fp_use_password: String,
 }
 
 enum FpEvent {
@@ -74,6 +75,7 @@ fn strings() -> Strings {
             fp_prompt: "请按指纹传感器".into(),
             fp_prompt_sub: "{s} 秒内未识别将切换为密码输入".into(),
             fp_timeout: "指纹未识别，已切换为密码输入".into(),
+            fp_use_password: "改用密码输入".into(),
             fp_touch: "请触摸指纹传感器…".into(),
             fp_retry: "指纹未识别，请再试一次".into(),
             fp_failed: "指纹验证失败，请改用密码".into(),
@@ -100,6 +102,7 @@ fn strings() -> Strings {
             fp_prompt: "Touch the fingerprint sensor".into(),
             fp_prompt_sub: "Switching to password input in {s}s".into(),
             fp_timeout: "Not recognized — password input enabled".into(),
+            fp_use_password: "Use password instead".into(),
             fp_touch: "Touch the fingerprint sensor…".into(),
             fp_retry: "Not recognized — try again".into(),
             fp_failed: "Fingerprint failed — use the password".into(),
@@ -630,7 +633,7 @@ fn build_window(
     fp_big_icon.set_pixel_size(32);
     fp_big_icon.set_valign(Align::Center);
     fp_prompt.append(&fp_big_icon);
-    let fp_text_col = GtkBox::new(Orientation::Vertical, 2);
+    let fp_text_col = GtkBox::new(Orientation::Vertical, 4);
     let fp_label = Label::new(Some(s.fp_touch.as_str()));
     fp_label.add_css_class("heading");
     fp_label.set_halign(Align::Start);
@@ -643,6 +646,15 @@ fn build_window(
     fp_sub.set_halign(Align::Start);
     fp_text_col.append(&fp_sub);
     fp_prompt.append(&fp_text_col);
+
+    // Manual switch: fingerprint mode has no password field — give an explicit
+    // way back to password input instead of waiting for the timeout.
+    let fp_to_password = Button::with_label(s.fp_use_password.as_str());
+    fp_to_password.add_css_class("flat");
+    fp_to_password.add_css_class("link");
+    fp_to_password.set_valign(Align::Center);
+    fp_to_password.set_halign(Align::End);
+    fp_prompt.append(&fp_to_password);
     root.append(&fp_prompt);
 
     // --- password ---------------------------------------------------------
@@ -801,6 +813,27 @@ fn build_window(
             }
         });
     }
+    // Manual switch out of fingerprint mode (no timeout wait required).
+    {
+        let entry = entry.clone();
+        let fp_prompt = fp_prompt.clone();
+        let fp_button = fp_button.clone();
+        let error_label = error_label.clone();
+        let fp_available = fp_available.clone();
+        let s = s.clone();
+        fp_to_password.connect_clicked(move |_| {
+            fp_prompt.set_visible(false);
+            entry.set_visible(true);
+            entry.grab_focus();
+            error_label.set_visible(false);
+            fp_button.set_sensitive(true);
+            if *fp_available.borrow() {
+                fp_button.set_visible(true);
+            }
+            let _ = &s; // strings kept alive for later events
+        });
+    }
+
     {
         let fp_button_c = fp_button.clone();
         let fp_tx_c = fp_tx.clone();

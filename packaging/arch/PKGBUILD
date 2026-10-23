@@ -38,6 +38,8 @@ package() {
 
   install -Dm644 data/pam.d/mimoauth \
     "$pkgdir/etc/pam.d/mimoauth"
+  install -Dm644 data/mimoauth/rules.toml "$pkgdir/etc/mimoauth/rules.toml"
+  install -Dm644 data/mimoauth/config.toml "$pkgdir/etc/mimoauth/config.toml"
 
   # sudo integration is opt-in: see README ("sudo 免密"). Enabling:
   #   sed -i '/^auth[[:space:]]\+include/a auth sufficient pam_exec.so /usr/bin/mimoauthctl pam-hook' /etc/pam.d/sudo

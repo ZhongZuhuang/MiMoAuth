@@ -149,7 +149,13 @@ impl Ruleset {
         }
     }
 
+    /// Effective rules file: /etc/mimoauth/rules.toml first, then the
+    /// per-user ~/.config/mimoauth/rules.toml fallback.
     pub fn default_path() -> PathBuf {
+        let system = PathBuf::from("/etc/mimoauth/rules.toml");
+        if system.exists() {
+            return system;
+        }
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("mimoauth")

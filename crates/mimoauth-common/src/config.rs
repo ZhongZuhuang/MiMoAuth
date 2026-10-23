@@ -37,7 +37,13 @@ impl Default for Config {
 }
 
 impl Config {
+    /// System-wide config lives in /etc/mimoauth; the per-user copy is a
+    /// fallback for setups without root-managed files.
     pub fn path() -> PathBuf {
+        let system = PathBuf::from("/etc/mimoauth/config.toml");
+        if system.exists() {
+            return system;
+        }
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("mimoauth")
