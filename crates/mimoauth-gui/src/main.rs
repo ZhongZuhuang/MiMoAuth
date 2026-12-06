@@ -649,12 +649,6 @@ fn build_window(
 
     // Manual switch: fingerprint mode has no password field — give an explicit
     // way back to password input instead of waiting for the timeout.
-    let fp_to_password = Button::with_label(s.fp_use_password.as_str());
-    fp_to_password.add_css_class("flat");
-    fp_to_password.add_css_class("link");
-    fp_to_password.set_valign(Align::Center);
-    fp_to_password.set_halign(Align::End);
-    fp_prompt.append(&fp_to_password);
     root.append(&fp_prompt);
 
     // --- password ---------------------------------------------------------
@@ -707,6 +701,28 @@ fn build_window(
     fp_button.set_visible(false);
     buttons.append(&fp_button);
 
+    // "Use password instead" — same icon+label style, lives in the bottom row
+    // and is only visible while the fingerprint prompt is active.
+    let fp_to_password = Button::new();
+    fp_to_password.add_css_class("flat");
+    {
+        let row = GtkBox::new(Orientation::Horizontal, 6);
+        let icon_name = pick(&[
+            "input-keyboard-symbolic",
+            "keyboard-symbolic",
+            "accessories-text-editor-symbolic",
+        ]);
+        let ic = Image::from_icon_name(icon_name);
+        ic.set_pixel_size(16);
+        ic.set_valign(Align::Center);
+        row.append(&ic);
+        row.append(&Label::new(Some(s.fp_use_password.as_str())));
+        fp_to_password.set_child(Some(&row));
+    }
+    fp_to_password.set_valign(Align::Center);
+    fp_to_password.set_visible(false);
+    buttons.append(&fp_to_password);
+
     let cancel_btn = Button::with_label(&s.cancel);
     cancel_btn.add_css_class("flat");
     cancel_btn.set_valign(Align::Center);
@@ -748,13 +764,19 @@ fn build_window(
     // --- fingerprint: probe first, then verify by default for 5s ----------
     let (fp_tx, fp_rx) = async_channel::unbounded::<FpEvent>();
     let fp_available = Rc::new(RefCell::new(false));
+    // Set once the user explicitly switches to password input: later
+    // fingerprint-worker fallback/retry events must not touch the entry
+    // (they used to reset focus and wipe what was already typed).
+    let user_chose_password = Rc::new(RefCell::new(false));
     probe_fingerprint(fp_tx.clone());
     {
         let fp_button = fp_button.clone();
+        let fp_to_password = fp_to_password.clone();
         let fp_prompt = fp_prompt.clone();
         let fp_label = fp_label.clone();
         let entry = entry.clone();
         let error_label = error_label.clone();
+        let user_chose_password = user_chose_password.clone();
         let s = s.clone();
         let win = win.clone();
         let fp_tx = fp_tx.clone();
@@ -766,21 +788,32 @@ fn build_window(
                     // Reader exists — jump straight into fingerprint mode.
                     FpEvent::Available => {
                         *fp_available.borrow_mut() = true;
+                        *user_chose_password.borrow_mut() = false;
                         fp_button.set_visible(true);
                         entry.set_visible(false);
                         fp_button.set_visible(false);
                         fp_prompt.set_visible(true);
+                        fp_to_password.set_visible(true);
                         fp_label.set_text(&s.fp_prompt);
                         error_label.set_visible(false);
                         fingerprint_worker(auth_id.clone(), fp_tx.clone(), fp_timeout_secs);
                     }
-                    FpEvent::Busy => fp_label.set_text(&s.fp_prompt),
-                    FpEvent::Retry => fp_label.set_text(&s.fp_retry),
+                    FpEvent::Busy => {
+                        if !*user_chose_password.borrow() {
+                            fp_label.set_text(&s.fp_prompt);
+                        }
+                    }
+                    FpEvent::Retry => {
+                        if !*user_chose_password.borrow() {
+                            fp_label.set_text(&s.fp_retry);
+                        }
+                    }
                     FpEvent::Failed(code) => {
                         // Back to password mode. "busy"/transient errors keep the
                         // button for another try; a missing reader hides it for
                         // good (no fingerprint hardware → no fingerprint UI).
                         fp_prompt.set_visible(false);
+                        fp_to_password.set_visible(false);
                         entry.set_visible(true);
                         entry.grab_focus();
                         if code == "no-device" {
@@ -799,7 +832,13 @@ fn build_window(
                         set_msg(&error_label, text, true);
                     }
                     FpEvent::Fallback => {
+                        // User already switched to the password field — do not
+                        // touch it (no focus steal, no message, no wipe).
+                        if *user_chose_password.borrow() {
+                            continue;
+                        }
                         fp_prompt.set_visible(false);
+                        fp_to_password.set_visible(false);
                         entry.set_visible(true);
                         entry.grab_focus();
                         fp_button.set_sensitive(true);
@@ -821,8 +860,11 @@ fn build_window(
         let error_label = error_label.clone();
         let fp_available = fp_available.clone();
         let s = s.clone();
-        fp_to_password.connect_clicked(move |_| {
+        let user_chose_password = user_chose_password.clone();
+        fp_to_password.connect_clicked(move |btn| {
+            *user_chose_password.borrow_mut() = true;
             fp_prompt.set_visible(false);
+            btn.set_visible(false);
             entry.set_visible(true);
             entry.grab_focus();
             error_label.set_visible(false);
@@ -836,6 +878,7 @@ fn build_window(
 
     {
         let fp_button_c = fp_button.clone();
+        let fp_to_password_c = fp_to_password.clone();
         let fp_tx_c = fp_tx.clone();
         let auth_id_c = auth_id.to_string();
         let entry_c = entry.clone();
@@ -844,11 +887,14 @@ fn build_window(
         let error_label_c = error_label.clone();
         let s_c = s.clone();
         let fp_timeout_secs_c = fp_timeout_secs;
+        let user_chose_password_c = user_chose_password.clone();
         fp_button.connect_clicked(move |_| {
+            *user_chose_password_c.borrow_mut() = false;
             fp_button_c.set_visible(false);
             entry_c.set_visible(false);
             error_label_c.set_visible(false);
             fp_prompt_c.set_visible(true);
+            fp_to_password_c.set_visible(true);
             fp_label_c.set_text(&s_c.fp_touch);
             fingerprint_worker(auth_id_c.clone(), fp_tx_c.clone(), fp_timeout_secs_c);
         });

@@ -475,12 +475,12 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             let outcome = if has_disp {
                 plog("GUI path (display available)");
                 proxy
-                    .request_authorization("org.mimoauth.pam.sudo", desc, &sudo_command, "user", 20_000)
+                    .request_authorization("org.mimoauth.pam.sudo", desc, &sudo_command, "user", 60_000)
                     .map(|(o, _, _)| o)
                     .unwrap_or_else(|_| "error".into())
             } else if tty_ok {
                 plog("inline path (no display, tty available)");
-                inline_auth(&proxy, "org.mimoauth.pam.sudo", desc, &sudo_command, "user", 20_000)
+                inline_auth(&proxy, "org.mimoauth.pam.sudo", desc, &sudo_command, "user", 60_000)
                     .map(|(o, _)| o)
                     .unwrap_or_else(|_| "error".into())
             } else {

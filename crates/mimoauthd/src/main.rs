@@ -137,6 +137,20 @@ impl AuthService {
         sockets.pop() // highest-numbered socket is the live session
     }
 
+    /// A valid WAYLAND_DISPLAY override for a child process, if needed:
+    /// Some(name) when the daemon's env is missing OR points at a dead
+    /// socket (session restarted / socket number changed); None = healthy.
+    fn wayland_override() -> Option<String> {
+        let runtime = std::env::var("XDG_RUNTIME_DIR")
+            .unwrap_or_else(|_| format!("/run/user/{}", unsafe { libc::getuid() }));
+        if let Ok(wl) = std::env::var("WAYLAND_DISPLAY") {
+            if !wl.is_empty() && std::path::Path::new(&runtime).join(&wl).exists() {
+                return None;
+            }
+        }
+        Self::wayland_socket()
+    }
+
     fn spawn_gui(&self, auth_id: &str) -> Result<Child, String> {
         let mut cmd = Command::new(&self.cfg.gui_path);
         cmd.arg("--auth-id")
@@ -155,11 +169,9 @@ impl AuthService {
         {
             cmd.stderr(std::process::Stdio::from(f));
         }
-        if std::env::var("WAYLAND_DISPLAY").unwrap_or_default().is_empty() {
-            if let Some(wl) = Self::wayland_socket() {
-                info!("WAYLAND_DISPLAY missing in daemon env, using /run socket {wl}");
-                cmd.env("WAYLAND_DISPLAY", wl);
-            }
+        if let Some(wl) = Self::wayland_override() {
+            info!("WAYLAND_DISPLAY invalid/missing, overriding child with {wl}");
+            cmd.env("WAYLAND_DISPLAY", wl);
         }
         cmd.spawn().map_err(|e| format!("spawn agent: {e}"))
     }
@@ -884,6 +896,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         cmd.arg("--daemon")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null());
+        if let Some(wl) = AuthService::wayland_override() {
+            info!("agent WAYLAND_DISPLAY invalid/missing, overriding with {wl}");
+            cmd.env("WAYLAND_DISPLAY", wl);
+        }
         if let Ok(file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
