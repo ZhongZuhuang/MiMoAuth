@@ -1,6 +1,6 @@
 [Unit]
 Description=MiMoAuth authorization daemon (polkit-style auth for MiMo Desktop)
-Documentation=file://%h/Project/MiMoAuth/REQUIREMENTS.md
+Documentation=file://%h/Project/MiMoAuth/docs/requirements.md
 After=dbus.socket
 PartOf=graphical-session.target
 

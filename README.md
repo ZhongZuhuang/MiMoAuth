@@ -6,6 +6,16 @@
 
 **完全独立于 polkit**（自研策略引擎 + PAM 集成）——在没有 polkit 的发行版上同样可用；`sudo` 通过 PAM 包装直接接入。
 
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/install.md](docs/install.md) | **安装指南**：源码/打包安装、sudo 集成、配置、验证、卸载、排查 |
+| [docs/polkit-comparison.md](docs/polkit-comparison.md) | 与 polkit 的取代能力评估与兼容 shim |
+| [docs/requirements.md](docs/requirements.md) | 原始需求文档（F1–F5） |
+| [skills/mimoauth/SKILL.md](skills/mimoauth/SKILL.md) | Agent 技能：CLI 工作流与安全约束 |
+| [docs/screenshots/](docs/screenshots/) | 认证弹窗实拍（MiMo / 用户 × 指纹 / 密码） |
+
 ## 特性
 
 - **鉴权核心**：`auth_admin` / `auth_admin_keep` / `allow` / `deny` 四级策略，TOML 规则文件（后条覆盖前条），按用户/组细化
@@ -69,24 +79,16 @@ flowchart LR
 
 ## 安装
 
-依赖：Rust、GTK4、libadwaita、PAM 头文件、（可选）fprintd。
+**快速开始**（依赖：Rust、GTK4、libadwaita、PAM；可选 fprintd）：
 
 ```bash
-# 用户级：二进制 + systemd user service + 配置 + Agent 技能
-./scripts/install.sh
-
-# 系统级 PAM 文件 + sudo 集成（需要 root，单独执行）
-sudo bash ./scripts/install.sh
+git clone https://github.com/ZhongZuhuang/MiMoAuth.git && cd MiMoAuth
+./scripts/install.sh            # 用户级：二进制 + systemd user service + 技能
+sudo bash ./scripts/install.sh  # 系统级：PAM 文件 + sudo 集成 + /etc/mimoauth 配置
+mimoauthctl ping                # → mimoauthd: ok
 ```
 
-验证：
-
-```bash
-mimoauthctl ping        # mimoauthd: ok
-mimoauthctl rules       # 查看生效策略
-```
-
-卸载 sudo 集成：恢复备份 `sudo cp /etc/pam.d/sudo.bak-mimoauth /etc/pam.d/sudo`。
+完整说明（deb/rpm/AUR 打包、sudo 免密集成与回滚、配置文件、开机自启、卸载、故障排查）见 **[docs/install.md](docs/install.md)**。
 
 ## 使用
 
@@ -160,19 +162,30 @@ cargo test  --workspace
 cargo build --release && ./scripts/install.sh
 ```
 
-Crates：`mimoauth-common`（类型/规则/缓存/D-Bus 代理）、`mimoauthd`（守护进程）、`mimoauthctl`（CLI）、`mimoauth-gui`（GTK4 弹窗）。
+### 仓库结构
+
+```
+MiMoAuth/
+├── crates/
+│   ├── mimoauth-common/    # 共享类型、规则引擎、授权缓存、D-Bus 代理
+│   ├── mimoauthd/          # 会话守护进程（策略 · 缓存 · D-Bus · 常驻代理管理）
+│   ├── mimoauthctl/        # CLI：request/status/revoke/rules + pam-hook
+│   ├── mimoauth-gui/       # GTK4 认证弹窗（指纹优先，--daemon 常驻模式）
+│   ├── mimoauth-tui/       # 终端全屏认证（ratatui，SSH 场景）
+│   └── mimoauth-polkit/    # 可选：polkit Authority 兼容 shim
+├── data/                   # 安装资源：systemd unit、PAM 文件、/etc/mimoauth 模板、dbus policy
+├── docs/                   # 安装指南、polkit 评估、需求、截图
+├── packaging/              # deb 构建脚本、PKGBUILD、RPM spec
+├── scripts/                # install.sh 等
+└── skills/mimoauth/        # Agent SKILL.md
+```
 
 诊断日志：`journalctl --user -u mimoauthd`；GUI：`/run/user/$UID/mimoauth-gui.log`；pam-hook：`/tmp/pam-hook-*.log`。
-
-## 作者 / Author
-
-本项目由 **MiMo Assistant**（Xiaomi MiMo）设计并实现。
-
-This project is designed and implemented by **MiMo Assistant** (Xiaomi MiMo).
 
 ## Authors
 
 > **本项目由 MiMo Assistant（Xiaomi MiMo）设计并实现。**
+> *Designed and implemented by MiMo Assistant (Xiaomi MiMo).*
 >
 > MiMo Assistant 完成了：整体架构（daemon / CLI / GTK4 agent / 策略引擎）、
 > fprintd 指纹优先认证链路、sudo PAM 集成、行内 TUI 降级、锁屏缓存清除、
